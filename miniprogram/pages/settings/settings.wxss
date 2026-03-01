@@ -1,0 +1,139 @@
+.settings-page {
+  min-height: 100vh;
+  background: #1a1a2e;
+  padding: 0 30rpx 30rpx;
+  box-sizing: border-box;
+}
+
+.content-wrapper {
+  padding-bottom: 40rpx;
+}
+
+/* 头像区域 */
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 0;
+}
+
+.avatar-large {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 50%;
+  border: 4rpx solid rgba(255, 215, 0, 0.3);
+  margin-bottom: 20rpx;
+}
+
+.avatar-hint {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* 设置区块 */
+.settings-section {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20rpx);
+  border-radius: 24rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  padding: 30rpx;
+  margin-bottom: 24rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  color: #FFD700;
+  font-weight: 700;
+  margin-bottom: 24rpx;
+  padding-left: 12rpx;
+  border-left: 4rpx solid #FFD700;
+}
+
+/* 设置项 */
+.setting-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.setting-label {
+  width: 140rpx;
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+}
+
+.setting-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: #fff;
+  text-align: right;
+}
+
+.setting-picker {
+  flex: 1;
+  font-size: 28rpx;
+  color: #fff;
+  text-align: right;
+}
+
+/* 列式设置项 */
+.setting-item-column {
+  padding: 24rpx 0;
+}
+
+.setting-item-column .setting-label {
+  display: block;
+  width: 100%;
+  margin-bottom: 20rpx;
+}
+
+/* 酒类网格 */
+.drink-types-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+}
+
+.drink-type-item {
+  display: flex;
+  align-items: center;
+  padding: 16rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.drink-type-item checkbox {
+  margin-right: 12rpx;
+}
+
+.drink-type-text {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 保存按钮 */
+.save-section {
+  margin-top: 40rpx;
+}
+
+.save-btn {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.gold-bg {
+  background: linear-gradient(135deg, #d4a843, #f0c060);
+  color: #1a1a2e;
+  border: none;
+}

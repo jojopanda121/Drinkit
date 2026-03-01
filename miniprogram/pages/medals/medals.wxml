@@ -1,0 +1,70 @@
+<view class="page">
+  <!-- 统一导航栏 -->
+  <nav-bar title="喝了么"></nav-bar>
+
+  <!-- 内容区域 -->
+  <view class="content-wrapper" style="padding-top: {{safeTop}}px;">
+    <!-- 页面标题 -->
+    <view class="page-header">
+      <view class="page-title">勋章墙</view>
+      <view class="page-subtitle">收集勋章，挑战自我</view>
+    </view>
+
+    <!-- Tab 切换 -->
+    <view class="tabs">
+      <view
+        class="tab-item {{currentTab === index ? 'active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="key"
+        data-index="{{index}}"
+        bindtap="switchTab"
+      >
+        {{item.name}}
+      </view>
+    </view>
+
+    <!-- 勋章网格 -->
+    <view class="medal-grid">
+      <view
+        class="medal-card {{item.state}}"
+        wx:for="{{medals}}"
+        wx:key="id"
+      >
+        <!-- 勋章图标 -->
+        <view class="medal-icon">
+          <text class="icon-emoji">{{item.icon}}</text>
+        </view>
+
+        <!-- 勋章名称 -->
+        <text class="medal-name">{{item.name}}</text>
+
+        <!-- 状态显示 -->
+        <view class="medal-status">
+          <!-- 已获得 -->
+          <text class="status-text achieved" wx:if="{{item.state === 'achieved'}}">✓ 已获得</text>
+
+          <!-- 进行中 -->
+          <view class="progress-info" wx:if="{{item.state === 'active'}}">
+            <view class="progress-bar">
+              <view class="progress-fill" style="width: {{item.percent}}%;"></view>
+            </view>
+            <text class="progress-text">{{item.progressText}}</text>
+          </view>
+
+          <!-- 未解锁 - 连续天数显示开启挑战按钮 -->
+          <view wx:if="{{item.state === 'locked'}}">
+            <button
+              wx:if="{{item.canStart}}"
+              class="btn-start"
+              data-id="{{item.id}}"
+              bindtap="startChallenge"
+            >
+              开启挑战
+            </button>
+            <text class="status-text locked" wx:else>未解锁</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

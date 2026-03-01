@@ -1,0 +1,339 @@
+/* ========== 首页 · 液体球版 ========== */
+.page {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 虚化酒吧背景 */
+.bar-bg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg,
+    rgba(18,18,18,0.7) 0%,
+    rgba(18,18,18,0.85) 50%,
+    rgba(18,18,18,0.95) 100%
+  ),
+  url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwMCIgaGVpZ2h0PSIxMDAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMxYTFhMWEiLz48Y2lyY2xlIGN4PSIyMDAiIGN5PSIzMDAiIHI9IjgwIiBmaWxsPSJyZ2JhKDI1NSwyMTUsMCwwLjAzKSIvPjxjaXJjbGUgY3g9IjcwMCIgY3k9IjUwMCIgcj0iMTIwIiBmaWxsPSJyZ2JhKDI1NSwyMTUsMCwwLjAyKSIvPjxjaXJjbGUgY3g9IjQwMCIgY3k9IjcwMCIgcj0iMTAwIiBmaWxsPSJyZ2JhKDI1NSwyMTUsMCwwLjAyNSkiLz48L3N2Zz4=');
+  background-size: cover;
+  background-position: center;
+  filter: blur(40px);
+  opacity: 0.6;
+  z-index: 0;
+}
+
+/* ========== 自定义导航栏 ========== */
+.custom-nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(18, 18, 18, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.status-bar {
+  width: 100%;
+}
+
+.nav-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0 20rpx;
+}
+
+/* 左侧：城市定位 */
+.nav-left {
+  position: absolute;
+  left: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.location-icon {
+  font-size: 28rpx;
+}
+
+.city-name {
+  font-size: 28rpx;
+  color: #FFD700;
+  font-weight: 500;
+}
+
+/* 中间：App 名称（绝对居中） */
+.nav-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #FFD700;
+  letter-spacing: 2rpx;
+  text-shadow: 0 2rpx 8rpx rgba(255, 215, 0, 0.3);
+}
+
+/* ========== 主内容区域 ========== */
+.main-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- 打卡主区域 --- */
+.hero-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+/* 啤酒玻璃球容器 */
+.beer-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 600rpx;
+  height: 600rpx;
+  margin: 60rpx 0;
+}
+
+/* 外圈呼吸环 */
+.glass-ring {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3rpx solid rgba(255, 215, 0, 0.12);
+  animation: ringPulse 4s ease-in-out infinite;
+}
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.08); opacity: 0.08; }
+}
+
+/* 玻璃球主体 */
+.glass-sphere {
+  width: 520rpx;
+  height: 520rpx;
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+  border: 4rpx solid rgba(255, 215, 0, 0.15);
+  box-shadow:
+    0 12rpx 60rpx rgba(255, 215, 0, 0.15),
+    inset 0 -8rpx 24rpx rgba(0, 0, 0, 0.3),
+    inset 8rpx 8rpx 32rpx rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 液体填充层 (啤酒色) */
+.liquid {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg,
+    rgba(255, 193, 7, 0.85) 0%,
+    rgba(255, 160, 0, 0.9) 50%,
+    rgba(230, 126, 34, 0.95) 100%
+  );
+  transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-radius: 0 0 260rpx 260rpx;
+  /* 添加整体液体晃动效果 */
+  animation: liquidWobble 4s ease-in-out infinite;
+}
+
+@keyframes liquidWobble {
+  0%, 100% { 
+    transform: translateX(0) rotate(0deg);
+    border-radius: 0 0 260rpx 260rpx;
+  }
+  25% { 
+    transform: translateX(-4rpx) rotate(-1deg);
+    border-radius: 0 0 265rpx 255rpx;
+  }
+  50% { 
+    transform: translateX(0) rotate(0deg);
+    border-radius: 0 0 260rpx 260rpx;
+  }
+  75% { 
+    transform: translateX(4rpx) rotate(1deg);
+    border-radius: 0 0 255rpx 265rpx;
+  }
+}
+
+/* 液体顶部波浪效果 - 自然晃动 */
+.liquid::before {
+  content: '';
+  position: absolute;
+  top: -30rpx;
+  left: -10%;
+  width: 120%;
+  height: 60rpx;
+  background: linear-gradient(180deg, 
+    rgba(255, 215, 0, 0.5) 0%, 
+    rgba(255, 193, 7, 0.3) 100%
+  );
+  border-radius: 50%;
+  animation: liquidSway 2.5s ease-in-out infinite;
+}
+
+@keyframes liquidSway {
+  0%, 100% { 
+    transform: translateX(0) scaleX(1);
+    border-radius: 50%;
+  }
+  25% { 
+    transform: translateX(-8%) scaleX(1.1);
+    border-radius: 45% 55% 50% 50%;
+  }
+  50% { 
+    transform: translateX(0) scaleX(1);
+    border-radius: 50%;
+  }
+  75% { 
+    transform: translateX(8%) scaleX(1.1);
+    border-radius: 55% 45% 50% 50%;
+  }
+}
+
+/* 气泡容器 */
+.bubbles {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 单个气泡 */
+.bubble {
+  position: absolute;
+  bottom: 0;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  animation: bubbleRise 3s ease-in infinite;
+}
+.bubble-1 { left: 20%; animation-delay: 0s; animation-duration: 2.5s; }
+.bubble-2 { left: 40%; animation-delay: 0.5s; animation-duration: 3s; width: 16rpx; height: 16rpx; }
+.bubble-3 { left: 60%; animation-delay: 1s; animation-duration: 2.8s; }
+.bubble-4 { left: 75%; animation-delay: 1.5s; animation-duration: 3.2s; width: 10rpx; height: 10rpx; }
+.bubble-5 { left: 35%; animation-delay: 2s; animation-duration: 2.6s; width: 14rpx; height: 14rpx; }
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(-200rpx) scale(1.1);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-400rpx) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* 球内文字 */
+.glass-text {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.5);
+}
+.week-count {
+  font-size: 120rpx;
+  font-weight: 900;
+  color: #FFD700;
+  line-height: 1;
+  letter-spacing: 6rpx;
+}
+.week-label {
+  font-size: 36rpx;
+  color: rgba(255, 215, 0, 0.7);
+  margin-top: 12rpx;
+  letter-spacing: 4rpx;
+}
+
+.hero-hint {
+  font-size: 26rpx;
+  color: #666;
+  letter-spacing: 2rpx;
+}
+
+/* --- 勋章挑战卡片 --- */
+.medal-card {
+  margin: 0 32rpx 32rpx;
+  padding: 32rpx;
+  position: relative;
+  z-index: 1;
+}
+.medal-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+.medal-badge {
+  font-size: 44rpx;
+  color: #FFD700;
+  margin-right: 20rpx;
+  text-shadow: 0 0 16rpx rgba(255, 215, 0, 0.4);
+}
+.medal-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.medal-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #F0F0F0;
+}
+.medal-desc {
+  font-size: 22rpx;
+  color: #777;
+  margin-top: 4rpx;
+}
+.medal-pct {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+.medal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 32rpx;
+}
+.empty-text {
+  font-size: 26rpx;
+  color: #777;
+  margin-top: 12rpx;
+}
+.empty-sub {
+  font-size: 22rpx;
+  color: #555;
+  margin-top: 6rpx;
+}
+
+

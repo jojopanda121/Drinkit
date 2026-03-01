@@ -1,0 +1,12 @@
+<view class="custom-nav-bar" style="height: {{statusBarHeight + navBarHeight}}px;">
+  <!-- 状态栏占位 -->
+  <view class="status-bar" style="height: {{statusBarHeight}}px;"></view>
+
+  <!-- 导航栏内容（与胶囊对齐） -->
+  <view class="nav-content" style="height: {{navBarHeight}}px;">
+    <!-- 中间：App 名称（绝对居中） -->
+    <view class="nav-center">
+      <text class="app-name">{{title}}</text>
+    </view>
+  </view>
+</view>

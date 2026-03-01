@@ -1,0 +1,52 @@
+<view class="page-container">
+  <!-- 顶部照片预览 -->
+  <view class="photo-section glass-card">
+    <image class="preview-image" src="{{tempFilePath}}" mode="aspectFill" />
+    <view class="photo-time">{{currentTime}}</view>
+  </view>
+
+  <!-- 酒类选择 -->
+  <view class="section glass-card">
+    <view class="section-title gold-text">选择酒类</view>
+    <picker bindchange="onDrinkTypeChange" value="{{drinkTypeIndex}}" range="{{drinkTypes}}">
+      <view class="picker-row">
+        <text class="label">酒类</text>
+        <text class="value">{{drinkTypes[drinkTypeIndex]}} ▾</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 酒精度数 -->
+  <view class="section glass-card">
+    <view class="section-title gold-text">酒精度数 ({{degree}}%)</view>
+    <slider min="0" max="75" value="{{degree}}" activeColor="#D4A843"
+      backgroundColor="rgba(255,255,255,0.1)" block-size="20"
+      bindchanging="onDegreeChange" bindchange="onDegreeChange" />
+  </view>
+
+  <!-- 容量选择 -->
+  <view class="section glass-card">
+    <view class="section-title gold-text">容量 (ml)</view>
+    <view class="volume-presets">
+      <view class="preset-btn {{volume === 330 ? 'active' : ''}}" bindtap="onVolumePreset" data-v="330">330</view>
+      <view class="preset-btn {{volume === 500 ? 'active' : ''}}" bindtap="onVolumePreset" data-v="500">500</view>
+      <view class="preset-btn {{volume === 750 ? 'active' : ''}}" bindtap="onVolumePreset" data-v="750">750</view>
+      <input class="volume-input" type="number" value="{{volume}}" bindinput="onVolumeInput" placeholder="自定义" />
+    </view>
+  </view>
+
+  <!-- 位置信息 -->
+  <view class="section glass-card">
+    <view class="section-title gold-text">位置</view>
+    <view class="location-row">
+      <text class="location-name">{{locationName || '自动定位中...'}}</text>
+    </view>
+    <input class="bar-input" value="{{barName}}" bindinput="onBarNameInput" placeholder="酒吧/餐厅名称（可选）" />
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="btn-group">
+    <button class="submit-btn gold-bg" bindtap="submitCheckIn" loading="{{submitting}}">发布打卡</button>
+    <button class="share-btn" open-type="share" bindtap="onShareSuccess">分享给朋友</button>
+  </view>
+</view>

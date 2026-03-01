@@ -1,0 +1,14 @@
+{
+  "name": "cleanupExpiredPhotos",
+  "version": "1.0.0",
+  "description": "自动清理3天前的打卡照片",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

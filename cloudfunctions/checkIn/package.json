@@ -1,0 +1,9 @@
+{
+  "name": "checkIn",
+  "version": "1.0.0",
+  "description": "喝了么 - 打卡签到云函数",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

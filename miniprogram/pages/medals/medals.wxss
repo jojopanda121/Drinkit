@@ -1,0 +1,226 @@
+page {
+  background: #1a1a2e;
+  min-height: 100vh;
+}
+
+.page {
+  min-height: 100vh;
+  background: #1a1a2e;
+  padding-bottom: 120rpx;
+}
+
+.content-wrapper {
+  padding: 0 24rpx;
+}
+
+/* ========== 页面标题 ========== */
+.page-header {
+  padding: 24rpx 0;
+  margin-bottom: 16rpx;
+}
+
+.page-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #FFD700;
+  margin-bottom: 8rpx;
+}
+
+.page-subtitle {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ========== Tab 切换 ========== */
+.tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 32rpx;
+  padding: 8rpx 0;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 24rpx;
+  border-radius: 32rpx;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 28rpx;
+  transition: all 0.3s;
+  border: 2rpx solid transparent;
+}
+
+.tab-item.active {
+  background: linear-gradient(135deg, #FFD700, #B8860B);
+  color: #121212;
+  font-weight: 700;
+  border-color: #FFD700;
+}
+
+/* ========== 勋章网格 ========== */
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20rpx;
+  padding-bottom: 40rpx;
+}
+
+.medal-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 24rpx;
+  padding: 24rpx 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2rpx solid transparent;
+  transition: all 0.3s;
+  min-height: 240rpx;
+  justify-content: space-between;
+}
+
+/* ========== 勋章状态样式 ========== */
+/* 未解锁 - 灰暗 */
+.medal-card.locked {
+  opacity: 0.4;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.medal-card.locked .medal-icon {
+  background: rgba(255, 255, 255, 0.05);
+  filter: grayscale(100%);
+}
+
+.medal-card.locked .icon-emoji {
+  filter: grayscale(100%);
+}
+
+/* 进行中 - 发光 */
+.medal-card.active {
+  border-color: rgba(255, 215, 0, 0.5);
+  box-shadow: 0 0 20rpx rgba(255, 215, 0, 0.2);
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 12rpx rgba(255, 215, 0, 0.2);
+  }
+  to {
+    box-shadow: 0 0 28rpx rgba(255, 215, 0, 0.4);
+  }
+}
+
+/* 已获得 - 金色高亮 */
+.medal-card.achieved {
+  border-color: #FFD700;
+  background: linear-gradient(160deg, rgba(255, 215, 0, 0.1) 0%, rgba(255, 215, 0, 0.05) 100%);
+}
+
+.medal-card.achieved .medal-icon {
+  background: linear-gradient(135deg, #FFD700, #B8860B);
+  box-shadow: 0 0 20rpx rgba(255, 215, 0, 0.4);
+}
+
+.medal-card.achieved .icon-emoji {
+  filter: none;
+}
+
+/* ========== 勋章图标 ========== */
+.medal-icon {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12rpx;
+  transition: all 0.3s;
+}
+
+.icon-emoji {
+  font-size: 48rpx;
+}
+
+/* ========== 勋章名称 ========== */
+.medal-name {
+  font-size: 24rpx;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 8rpx;
+  line-height: 1.4;
+  min-height: 64rpx;
+  display: flex;
+  align-items: center;
+}
+
+/* ========== 状态显示 ========== */
+.medal-status {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.status-text {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 12rpx;
+}
+
+.status-text.achieved {
+  color: #FFD700;
+  background: rgba(255, 215, 0, 0.15);
+  font-weight: 600;
+}
+
+.status-text.locked {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+/* ========== 进度条 ========== */
+.progress-info {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8rpx;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4rpx;
+  overflow: hidden;
+  margin-bottom: 6rpx;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FFD700, #B8860B);
+  border-radius: 4rpx;
+  transition: width 0.4s;
+}
+
+.progress-text {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ========== 开启挑战按钮 ========== */
+.btn-start {
+  width: 100%;
+  padding: 8rpx 16rpx;
+  font-size: 22rpx;
+  color: #121212;
+  background: linear-gradient(135deg, #FFD700, #B8860B);
+  border-radius: 20rpx;
+  border: none;
+  font-weight: 600;
+  margin-top: 8rpx;
+}
+
+.btn-start::after {
+  border: none;
+}

@@ -1,0 +1,84 @@
+<view class="page page-fade-in">
+  <!-- 虚化酒吧背景 -->
+  <view class="bar-bg"></view>
+
+  <!-- 自定义导航栏 -->
+  <view class="custom-nav-bar" style="height: {{statusBarHeight + navBarHeight}}px;">
+    <!-- 状态栏占位 -->
+    <view class="status-bar" style="height: {{statusBarHeight}}px;"></view>
+
+    <!-- 导航栏内容（与胶囊对齐） -->
+    <view class="nav-content" style="height: {{navBarHeight}}px;">
+      <!-- 左侧：城市定位（可点击刷新） -->
+      <view class="nav-left" bindtap="getUserLocation">
+        <text class="location-icon">📍</text>
+        <text class="city-name">{{city}}</text>
+      </view>
+
+      <!-- 中间：App 名称（绝对居中） -->
+      <view class="nav-center">
+        <text class="app-name">喝了么</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主内容区域（从胶囊下方开始） -->
+  <view class="main-content" style="padding-top: {{contentTop}}px;">
+    <!-- 打卡主区域 -->
+    <view class="hero-section">
+      <!-- 液态打卡球 -->
+      <view class="beer-glass" bindtap="handleCheckIn">
+        <!-- 外圈呼吸环 -->
+        <view class="glass-ring"></view>
+
+        <!-- 玻璃球容器 -->
+        <view class="glass-sphere">
+          <!-- 液体填充 -->
+          <view class="liquid" style="height: {{liquidPercent}}%;"></view>
+
+          <!-- 气泡 (仅在有液体时显示) -->
+          <view class="bubbles" wx:if="{{weeklyCount > 0}}">
+            <view class="bubble bubble-1"></view>
+            <view class="bubble bubble-2"></view>
+            <view class="bubble bubble-3"></view>
+            <view class="bubble bubble-4"></view>
+            <view class="bubble bubble-5"></view>
+          </view>
+
+          <!-- 打卡文字 -->
+          <view class="glass-text">
+            <text class="week-count">{{weeklyCount}}/7</text>
+            <text class="week-label">本周打卡</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="hero-hint">点击拍照记录此刻</text>
+    </view>
+
+    <!-- 当前挑战勋章 -->
+    <view class="medal-card glass-card" wx:if="{{currentMedal}}">
+      <view class="medal-top">
+        <view class="medal-badge">✦</view>
+        <view class="medal-info">
+          <text class="medal-name">{{currentMedal.name}}</text>
+          <text class="medal-desc">{{currentMedal.desc}}</text>
+        </view>
+        <text class="medal-pct gold-text">{{medalProgress}}%</text>
+      </view>
+      <view class="progress-bar">
+        <view class="progress-fill" style="width: {{medalProgress}}%;"></view>
+      </view>
+    </view>
+
+    <!-- 无挑战时的占位 -->
+    <view class="medal-card glass-card medal-empty" wx:else>
+      <text class="medal-badge">✦</text>
+      <text class="empty-text">暂无进行中的挑战</text>
+      <text class="empty-sub">去勋章墙开启一个吧</text>
+    </view>
+
+    <!-- 底部占位 (给 tabBar 留空间) -->
+    <view style="height: 140rpx;"></view>
+  </view>
+</view>

@@ -1,0 +1,53 @@
+/* ========== 琥珀极简 · 全局基础 ========== */
+page {
+  background-color: #121212;
+  color: #F0F0F0;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'SF Pro Display', sans-serif;
+  --amber: #FFD700;
+  --amber-dim: #B8960B;
+  --amber-glow: rgba(255, 215, 0, 0.25);
+  --bg: #121212;
+  --card: rgba(255, 255, 255, 0.04);
+  --card-border: rgba(255, 215, 0, 0.06);
+  --text-secondary: #777;
+}
+
+/* 磨砂玻璃卡片 */
+.glass-card {
+  background: var(--card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1rpx solid var(--card-border);
+  border-radius: 28rpx;
+}
+
+/* 金色文字 / 背景 */
+.gold-text { color: var(--amber); }
+.gold-bg { background: linear-gradient(135deg, #FFD700, #B8960B); }
+
+/* 进度条 */
+.progress-bar {
+  height: 10rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 5rpx;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #B8960B, #FFD700, #FFF1A8);
+  border-radius: 5rpx;
+  transition: width 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* 按钮重置 */
+button::after { border: none; }
+button { background: transparent; padding: 0; margin: 0; line-height: normal; }
+
+/* 页面淡入动画 */
+.page-fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}

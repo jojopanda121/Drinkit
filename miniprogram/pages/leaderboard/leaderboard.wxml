@@ -1,0 +1,79 @@
+<view class="page-container">
+  <!-- 统一导航栏 -->
+  <nav-bar title="喝了么"></nav-bar>
+
+  <!-- 内容区域 -->
+  <view class="content-wrapper" style="padding-top: {{safeTop}}px;">
+    <!-- Week Indicator -->
+    <view class="week-indicator">
+    <text class="week-text">{{weekLabel}}</text>
+  </view>
+
+  <!-- Tab Switcher -->
+  <view class="tab-bar glass-card">
+    <view class="tab-item {{activeTab === 'city' ? 'tab-active' : ''}}" bindtap="switchTab" data-type="city">
+      <text>城市榜</text>
+      <text class="tab-subtitle" wx:if="{{activeTab === 'city'}}">{{userCity}}</text>
+    </view>
+    <view class="tab-item {{activeTab === 'national' ? 'tab-active' : ''}}" bindtap="switchTab" data-type="national">
+      <text>全国榜</text>
+    </view>
+  </view>
+
+  <!-- Top 3 Podium -->
+  <view class="podium" wx:if="{{rankList.length >= 3}}">
+    <!-- 2nd Place -->
+    <view class="podium-item silver">
+      <image class="podium-avatar" src="{{rankList[1].avatarUrl}}" mode="aspectFill"/>
+      <text class="podium-rank">2</text>
+      <text class="podium-name">{{rankList[1].nickName}}</text>
+      <text class="podium-count">{{rankList[1].checkinCount}}次</text>
+      <view class="podium-pillar silver-pillar"></view>
+    </view>
+    <!-- 1st Place -->
+    <view class="podium-item gold">
+      <image class="crown-icon" src="/images/crown.png" mode="aspectFit"/>
+      <image class="podium-avatar gold-border" src="{{rankList[0].avatarUrl}}" mode="aspectFill"/>
+      <text class="podium-rank">1</text>
+      <text class="podium-name">{{rankList[0].nickName}}</text>
+      <text class="podium-count">{{rankList[0].checkinCount}}次</text>
+      <view class="podium-pillar gold-pillar"></view>
+    </view>
+    <!-- 3rd Place -->
+    <view class="podium-item bronze">
+      <image class="podium-avatar" src="{{rankList[2].avatarUrl}}" mode="aspectFill"/>
+      <text class="podium-rank">3</text>
+      <text class="podium-name">{{rankList[2].nickName}}</text>
+      <text class="podium-count">{{rankList[2].checkinCount}}次</text>
+      <view class="podium-pillar bronze-pillar"></view>
+    </view>
+  </view>
+
+  <!-- Ranking List (4th and beyond) -->
+  <scroll-view class="rank-list" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="rank-item glass-card" wx:for="{{restList}}" wx:key="userId">
+      <text class="rank-number">{{item.rank}}</text>
+      <image class="rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill"/>
+      <view class="rank-info">
+        <text class="rank-name">{{item.nickName}}</text>
+        <text class="rank-level">Lv.{{item.level}}</text>
+      </view>
+      <text class="rank-count">{{item.checkinCount}}次</text>
+    </view>
+    <view class="list-empty" wx:if="{{restList.length === 0 && rankList.length <= 3}}">
+      <text>暂无更多排名数据</text>
+    </view>
+  </scroll-view>
+
+  <!-- Current User Rank (sticky bottom) -->
+  <view class="my-rank glass-card" wx:if="{{myRank && myRank.rank > 3}}">
+    <text class="rank-number gold-text">{{myRank.rank}}</text>
+    <image class="rank-avatar" src="{{myRank.avatarUrl}}" mode="aspectFill"/>
+    <view class="rank-info">
+      <text class="rank-name">{{myRank.nickName}}</text>
+      <text class="rank-level">Lv.{{myRank.level}}</text>
+    </view>
+    <text class="rank-count gold-text">{{myRank.checkinCount}}次</text>
+  </view>
+  </view>
+</view>

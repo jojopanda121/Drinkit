@@ -1,0 +1,227 @@
+<view class="profile-page">
+  <!-- 统一导航栏 -->
+  <nav-bar title="喝了么"></nav-bar>
+
+  <!-- 内容区域 -->
+  <view class="content-wrapper" style="padding-top: {{safeTop}}px;">
+    <!-- 用户信息区 -->
+    <view class="user-card glass-card" bindtap="goToSettings">
+      <view class="avatar-wrap">
+        <image class="avatar" src="{{avatarUrl ? avatarUrl : 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lhia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgq0FulRNBc22btbjg0iabIAQ0m3oA/0'}}" mode="aspectFill" binderror="handleAvatarError"/>
+        <view class="edit-icon">✎</view>
+      </view>
+      <view class="user-info">
+        <view class="nickname-row">
+          <text class="nickname">{{nickName}}</text>
+          <view class="level-badge" style="background: {{levelColor}};">LV{{level}}</view>
+        </view>
+        <text class="level-name">{{levelName}}</text>
+        <text class="city" wx:if="{{city}}">📍 {{city}}</text>
+        <view class="exp-bar-wrap">
+          <view class="exp-bar" style="width: {{expPercent}}%; background: {{levelColor}};"></view>
+        </view>
+        <text class="exp-text">{{exp}} / {{nextLevelExp}} EXP</text>
+      </view>
+    </view>
+
+    <!-- 统计区 -->
+    <view class="stats-card glass-card">
+      <view class="stat-item">
+        <text class="stat-num">{{totalCheckins}}</text>
+        <text class="stat-label">总打卡</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{weekCheckins}}</text>
+        <text class="stat-label">本周</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{favDrink}}</text>
+        <text class="stat-label">最爱</text>
+      </view>
+    </view>
+
+    <!-- 打卡日历 -->
+    <view class="calendar-section glass-card">
+      <view class="calendar-header" bindtap="toggleCalendar">
+        <text class="section-title">📅 打卡日历</text>
+        <text class="calendar-toggle">{{showCalendar ? '收起' : '展开'}}</text>
+      </view>
+      
+      <view class="calendar-content" wx:if="{{showCalendar}}">
+        <!-- 月份切换 -->
+        <view class="calendar-month-nav">
+          <text class="nav-btn" bindtap="prevMonth">‹</text>
+          <text class="current-month">{{currentYear}}年{{currentMonth}}月</text>
+          <text class="nav-btn {{(currentYear >= currentYear && currentMonth >= currentMonth) ? 'disabled' : ''}}" bindtap="nextMonth">›</text>
+        </view>
+        
+        <!-- 星期标题 -->
+        <view class="calendar-weekdays">
+          <text class="weekday">日</text>
+          <text class="weekday">一</text>
+          <text class="weekday">二</text>
+          <text class="weekday">三</text>
+          <text class="weekday">四</text>
+          <text class="weekday">五</text>
+          <text class="weekday">六</text>
+        </view>
+        
+        <!-- 日历天数 -->
+        <view class="calendar-days">
+          <block wx:for="{{calendarDays}}" wx:key="index">
+            <view class="calendar-day {{item.empty ? 'empty' : ''}} {{item.isToday ? 'today' : ''}} {{item.isFuture ? 'future' : ''}}">
+              <text wx:if="{{!item.empty}}" class="day-num">{{item.day}}</text>
+              <view wx:if="{{item.hasCheckin}}" class="checkin-icons">
+                <text wx:for="{{item.checkins}}" wx:for-item="checkin" wx:key="index" class="drink-icon">{{drinkIcons[checkin.drinkType] || '🍷'}}</text>
+              </view>
+            </view>
+          </block>
+        </view>
+        
+        <!-- 图例说明 -->
+        <view class="calendar-legend">
+          <text class="legend-title">图例：</text>
+          <text class="legend-item">🍺啤酒</text>
+          <text class="legend-item">🍷葡萄酒</text>
+          <text class="legend-item">🥃白酒</text>
+          <text class="legend-item">🍹鸡尾酒</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 战胜百分比区 -->
+    <view class="beat-card glass-card">
+      <view class="beat-title">🏆 战绩统计</view>
+      <view class="beat-content">
+        <view class="beat-item">
+          <view class="beat-label">本城市排名</view>
+          <view class="beat-value">
+            <text class="beat-percent">{{cityBeatPercent}}%</text>
+            <text class="beat-desc">战胜了本城市的用户</text>
+          </view>
+        </view>
+        <view class="beat-divider"></view>
+        <view class="beat-item">
+          <view class="beat-label">全国排名</view>
+          <view class="beat-value">
+            <text class="beat-percent">{{nationalBeatPercent}}%</text>
+            <text class="beat-desc">战胜了全国的用户</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 最近打卡记录 -->
+    <view class="recent-section" wx:if="{{recentCheckins.length}}">
+      <view class="section-title">最近记录</view>
+      <view class="recent-list">
+        <view
+          class="recent-item glass-card"
+          wx:for="{{recentCheckins}}"
+          wx:key="_id"
+          data-item="{{item}}"
+          bindtap="viewCheckinDetail"
+        >
+          <view class="item-left">
+            <text class="item-drink">{{item.drinkType}}</text>
+            <text class="item-time">{{item.timeStr}}</text>
+          </view>
+          <text class="item-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 退出登录按钮 -->
+    <view class="logout-section">
+      <button class="logout-btn" bindtap="handleLogout">退出登录</button>
+    </view>
+  </view>
+
+  <!-- 打卡详情弹窗（海报） -->
+  <view class="poster-modal" wx:if="{{showPosterModal}}" bindtap="closePosterModal">
+    <view class="poster-content" catchtap="">
+      <view class="poster-header">
+        <text class="poster-title">打卡详情</text>
+        <text class="poster-close" bindtap="closePosterModal">✕</text>
+      </view>
+
+      <view class="poster-body">
+        <!-- 照片 -->
+        <image class="poster-photo" src="{{currentPoster.photoFileID}}" mode="aspectFill" wx:if="{{currentPoster.photoFileID}}"/>
+
+        <!-- 信息 -->
+        <view class="poster-info">
+          <view class="info-row">
+            <text class="info-label">酒类</text>
+            <text class="info-value">{{currentPoster.drinkType}}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-label">度数</text>
+            <text class="info-value">{{currentPoster.abv}}%</text>
+          </view>
+          <view class="info-row">
+            <text class="info-label">容量</text>
+            <text class="info-value">{{currentPoster.volume}}ml</text>
+          </view>
+          <view class="info-row">
+            <text class="info-label">地点</text>
+            <text class="info-value">{{currentPoster.locationName || '未知'}}</text>
+          </view>
+          <view class="info-row" wx:if="{{currentPoster.barName}}">
+            <text class="info-label">场所</text>
+            <text class="info-value">{{currentPoster.barName}}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-label">时间</text>
+            <text class="info-value">{{currentPoster.timeStr}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑资料弹窗 -->
+  <view class="edit-modal" wx:if="{{showEditModal}}" bindtap="closeEditModal">
+    <view class="edit-content" catchtap="">
+      <view class="edit-header">
+        <text class="edit-title">编辑资料</text>
+        <text class="edit-close" bindtap="closeEditModal">✕</text>
+      </view>
+
+      <view class="edit-body">
+        <!-- 头像选择 -->
+        <view class="edit-avatar-section">
+          <view class="edit-avatar-wrap" bindtap="chooseAvatar">
+            <image class="edit-avatar" src="{{editForm.avatarUrl ? editForm.avatarUrl : 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lhia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgq0FulRNBc22btbjg0iabIAQ0m3oA/0'}}" mode="aspectFill"/>
+            <view class="edit-avatar-hint">点击更换头像</view>
+          </view>
+        </view>
+
+        <!-- 昵称 -->
+        <view class="edit-field">
+          <text class="edit-label">昵称</text>
+          <input class="edit-input" value="{{editForm.nickName}}" bindinput="onNickNameInput" placeholder="请输入昵称" maxlength="20"/>
+        </view>
+
+        <!-- 性别 -->
+        <view class="edit-field">
+          <text class="edit-label">性别</text>
+          <picker bindchange="onGenderChange" value="{{editForm.genderIndex}}" range="{{genderOptions}}">
+            <view class="edit-picker">
+              {{genderOptions[editForm.genderIndex]}} ▾
+            </view>
+          </picker>
+        </view>
+
+        <!-- 年龄 -->
+        <view class="edit-field">
+          <text class="edit-label">年龄</text>
+          <input class="edit-input" type="number" value="{{editForm.age}}" bindinput="onAgeInput" placeholder="请输入年龄" maxlength="3"/>
+        </view>
+
+        <!-- 保存按钮 -->
+        <button class="edit-save-btn gold-bg" bindtap="saveProfile">保存资料</button>
+      </view>
+    </view>
+  </view>
+</view>

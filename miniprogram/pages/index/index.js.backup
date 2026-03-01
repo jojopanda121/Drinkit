@@ -1,0 +1,243 @@
+const app = getApp();
+const db = wx.cloud.database();
+
+Page({
+  data: {
+    statusBarHeight: 20,
+    navBarHeight: 88,
+    contentTop: 0,
+    greeting: '',
+    userInfo: {},
+    currentMedal: null,
+    medalProgress: 0,
+    weeklyCount: 0,
+    liquidPercent: 0
+  },
+
+  onLoad() {
+    this.calculateLayout();
+    this.setGreeting();
+    this.login();
+  },
+
+  // 计算精确布局
+  calculateLayout() {
+    const systemInfo = wx.getSystemInfoSync();
+    const menuButton = wx.getMenuButtonBoundingClientRect();
+
+    const statusBarHeight = systemInfo.statusBarHeight;
+    const capsuleTop = menuButton.top;
+    const capsuleHeight = menuButton.height;
+
+    // 导航栏高度 = 胶囊高度 + 上下间距
+    const gap = capsuleTop - statusBarHeight;
+    const navBarHeight = capsuleHeight + gap * 2;
+
+    // 主内容区域顶部 = 状态栏 + 导航栏 + 10px 安全间距
+    const contentTop = statusBarHeight + navBarHeight + 10;
+
+    this.setData({
+      statusBarHeight,
+      navBarHeight,
+      contentTop
+    });
+  },
+
+  onShow() {
+    // 设置自定义 tabBar 选中态
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 0 });
+    }
+
+    // 检查是否需要授权
+    if (app.globalData.needUserProfile) {
+      this.showAuthModal();
+    } else if (app.globalData.openid) {
+      this.loadUserInfo();
+      this.loadRecentCheckins();
+      this.loadMedalProgress();
+      this.loadWeeklyCount();
+    }
+  },
+
+  // 显示授权弹窗
+  showAuthModal() {
+    wx.showModal({
+      title: '欢迎使用喝了么',
+      content: '需要获取您的昵称和头像，用于个人资料展示',
+      confirmText: '授权',
+      cancelText: '暂不',
+      success: (res) => {
+        if (res.confirm) {
+          this.getUserProfile();
+        }
+      }
+    });
+  },
+
+  // 获取用户信息
+  async getUserProfile() {
+    try {
+      const res = await wx.getUserProfile({
+        desc: '用于完善个人资料'
+      });
+
+      const { nickName, avatarUrl } = res.userInfo;
+
+      // 保存到数据库
+      const db = wx.cloud.database();
+      await db.collection('Users').doc(app.globalData.openid).set({
+        data: {
+          nickName,
+          avatarUrl,
+          exp: 0,
+          level: 1,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      });
+
+      app.globalData.userInfo = { nickName, avatarUrl };
+      app.globalData.needUserProfile = false;
+
+      wx.showToast({
+        title: '授权成功',
+        icon: 'success'
+      });
+
+      // 重新加载数据
+      this.loadUserInfo();
+    } catch (err) {
+      console.error('获取用户信息失败', err);
+      if (!err.errMsg.includes('cancel')) {
+        wx.showToast({
+          title: '授权失败',
+          icon: 'none'
+        });
+      }
+    }
+  },
+
+  setGreeting() {
+    const h = new Date().getHours();
+    let g = '晚上好';
+    if (h < 6) g = '夜深了';
+    else if (h < 12) g = '上午好';
+    else if (h < 18) g = '下午好';
+    this.setData({ greeting: g });
+  },
+
+  login() {
+    wx.cloud.callFunction({ name: 'login' }).then(res => {
+      if (res.result.code === 0) {
+        const data = res.result.data;
+        app.globalData.openid = data.openid;
+        app.globalData.userInfo = data;
+        this.setData({ userInfo: data });
+        this.loadRecentCheckins();
+        this.loadMedalProgress();
+        this.loadWeeklyCount();
+      }
+    }).catch(err => console.error('登录失败', err));
+  },
+
+  loadUserInfo() {
+    db.collection('Users').where({
+      openid: app.globalData.openid
+    }).get().then(res => {
+      if (res.data.length) {
+        const u = res.data[0];
+        app.globalData.userInfo = u;
+        this.setData({ userInfo: u });
+      }
+    });
+  },
+
+  loadMedalProgress() {
+    db.collection('UserChallenges').where({
+      userId: app.globalData.openid,
+      status: 'active'
+    }).orderBy('createdAt', 'desc').limit(1).get().then(res => {
+      if (res.data.length) {
+        const challenge = res.data[0];
+        const progress = Math.min(100, Math.floor((challenge.currentStreak / challenge.threshold) * 100));
+        this.setData({
+          currentMedal: {
+            name: challenge.medalName,
+            desc: `连续打卡 ${challenge.threshold} 天`
+          },
+          medalProgress: progress
+        });
+      } else {
+        this.setData({ currentMedal: null, medalProgress: 0 });
+      }
+    }).catch(err => {
+      console.error('加载挑战进度失败', err);
+    });
+  },
+
+  loadWeeklyCount() {
+    // 获取本周一 00:00 时间戳
+    const now = new Date();
+    const day = now.getDay() || 7;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - day + 1);
+    monday.setHours(0, 0, 0, 0);
+
+    db.collection('CheckIns').where({
+      userId: app.globalData.openid,
+      createdAt: db.command.gte(monday)
+    }).count().then(res => {
+      const count = Math.min(res.total, 7);
+      const percent = Math.floor((count / 7) * 100);
+      this.setData({
+        weeklyCount: count,
+        liquidPercent: percent
+      });
+    });
+  },
+
+  loadRecentCheckins() {
+    db.collection('CheckIns').where({
+      userId: app.globalData.openid
+    }).orderBy('createdAt', 'desc').limit(5).get().then(res => {
+      const list = res.data.map(item => {
+        const d = new Date(item.createdAt);
+        item.timeStr = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return item;
+      });
+      this.setData({ recentCheckins: list });
+    });
+  },
+
+  handleCheckIn() {
+    // 触感反馈
+    wx.vibrateShort({ type: 'medium' }).catch(() => {});
+
+    // 使用 chooseMedia 调用相机
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera'], // 只允许拍照，不允许从相册选择
+      camera: 'back', // 使用后置摄像头
+      success: (res) => {
+        const tempFilePath = res.tempFiles[0].tempFilePath;
+        wx.navigateTo({
+          url: `/pages/checkin/checkin?img=${encodeURIComponent(tempFilePath)}`
+        });
+      },
+      fail: (err) => {
+        console.error('调用相机失败', err);
+        if (err.errMsg.includes('cancel')) {
+          // 用户取消，不提示
+          return;
+        }
+        wx.showModal({
+          title: '无法打开相机',
+          content: '请检查是否授权相机权限',
+          showCancel: false
+        });
+      }
+    });
+  }
+});
