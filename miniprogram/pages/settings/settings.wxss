@@ -10,6 +10,18 @@
 }
 
 /* 头像区域 */
+.avatar-section-btn {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 0;
+  background: transparent !important;
+  border: none !important;
+  line-height: normal !important;
+}
+.avatar-section-btn::after {
+  border: none !important;
+}
 .avatar-section {
   display: flex;
   flex-direction: column;

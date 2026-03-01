@@ -41,14 +41,15 @@ exports.main = async (event, context) => {
       }
     }
 
+    // 统一使用 _id 查询用户
     const usersRes = await db.collection('Users')
-      .where({ _openid: _.in(userIds) })
+      .where({ _id: _.in(userIds) })
       .limit(1000)
       .get()
 
     const usersMap = {}
     usersRes.data.forEach(u => {
-      usersMap[u._openid] = u
+      usersMap[u._id] = u
     })
 
     // 全国排名计算

@@ -2,6 +2,7 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const $ = db.command.aggregate
 
 const TYPE_THRESHOLDS = [
   { count: 5, suffix: '初识' },
@@ -22,16 +23,23 @@ const SOCIAL_THRESHOLDS = [
 
 async function getExistingMedals(userId) {
   const res = await db.collection('UserMedals')
-    .where({ userId }).get()
+    .where({ userId }).limit(100).get()
   return new Set(res.data.map(m => m.medalName))
 }
 
 async function checkTypeMedals(userId, existing) {
-  const res = await db.collection('CheckIns').where({ userId }).get()
+  // 使用聚合统计品类数量，避免 .get() 默认20条限制
+  const countRes = await db.collection('CheckIns')
+    .aggregate()
+    .match({ userId })
+    .group({ _id: '$drinkType', count: $.sum(1) })
+    .end()
+
   const typeCounts = {}
-  res.data.forEach(r => {
-    typeCounts[r.drinkType] = (typeCounts[r.drinkType] || 0) + 1
+  countRes.list.forEach(r => {
+    typeCounts[r._id] = r.count
   })
+
   const medals = []
   for (const [type, count] of Object.entries(typeCounts)) {
     for (const t of TYPE_THRESHOLDS) {
@@ -46,7 +54,6 @@ async function checkTypeMedals(userId, existing) {
 }
 
 async function checkStreakMedals(userId, existing) {
-  // Only check if user has an active consecutive-day challenge
   const challengeRes = await db.collection('UserChallenges')
     .where({ userId, type: 'streak', status: 'active' }).get()
   if (challengeRes.data.length === 0) return []
@@ -54,14 +61,14 @@ async function checkStreakMedals(userId, existing) {
   const res = await db.collection('CheckIns')
     .where({ userId }).orderBy('createdAt', 'desc').limit(100).get()
   const dates = [...new Set(res.data.map(r =>
-    r.createdAt.toISOString().slice(0, 10)
+    new Date(r.createdAt).toISOString().slice(0, 10)
   ))].sort().reverse()
 
   let streak = 1
   for (let i = 1; i < dates.length; i++) {
     const prev = new Date(dates[i - 1])
     const curr = new Date(dates[i])
-    const diff = (prev - curr) / (1000 * 60 * 60 * 24)
+    const diff = Math.round((prev - curr) / (1000 * 60 * 60 * 24))
     if (diff === 1) streak++
     else break
   }
@@ -77,9 +84,14 @@ async function checkStreakMedals(userId, existing) {
 }
 
 async function checkSocialMedals(userId, existing) {
-  const userRes = await db.collection('Users')
-    .where({ openid: userId }).get()
-  const user = userRes.data[0] || {}
+  // 统一使用 doc(userId) 查询用户
+  let user = {}
+  try {
+    const userRes = await db.collection('Users').doc(userId).get()
+    user = userRes.data
+  } catch (e) {
+    // 用户不存在
+  }
   const circleCount = (user.circles || []).length
 
   const cheersRes = await db.collection('Cheers')

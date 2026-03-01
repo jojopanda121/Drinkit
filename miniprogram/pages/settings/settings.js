@@ -54,75 +54,36 @@ Page({
           genderIndex: data.gender || 0
         })
       } else {
-        // 新用户，请求授权
-        this.requestUserProfile()
+        // 新用户，直接显示空表单
+        wx.showToast({ title: '请填写个人资料', icon: 'none' })
       }
     } catch (err) {
       console.error('加载用户信息失败', err)
-      // 用户不存在，请求授权
-      this.requestUserProfile()
+      // 用户不存在，直接显示空表单
     }
   },
 
-  // 请求用户授权
-  async requestUserProfile() {
-    try {
-      const res = await wx.getUserProfile({
-        desc: '用于完善个人资料'
-      })
-      const { avatarUrl, nickName } = res.userInfo
-
-      // 创建用户记录
-      await db.collection('Users').doc(app.globalData.openid).set({
-        data: {
-          avatarUrl,
-          nickName,
-          exp: 0,
-          level: 1,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }
-      })
-
-      this.setData({ avatarUrl, nickName })
-      wx.showToast({ title: '授权成功', icon: 'success' })
-    } catch (err) {
-      console.error('获取用户信息失败', err)
-      if (!err.errMsg || !err.errMsg.includes('cancel')) {
-        wx.showToast({ title: '授权失败', icon: 'none' })
-      }
-    }
-  },
-
-  // 选择头像
-  chooseAvatar() {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const tempFilePath = res.tempFiles[0].tempFilePath
-        wx.showLoading({ title: '上传中...' })
-
-        // 上传到云存储
-        const cloudPath = `avatar/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
-        wx.cloud.uploadFile({
-          cloudPath,
-          filePath: tempFilePath,
-          success: (uploadRes) => {
-            this.setData({ avatarUrl: uploadRes.fileID })
-            wx.hideLoading()
-            wx.showToast({ title: '上传成功', icon: 'success' })
-          },
-          fail: (err) => {
-            console.error('上传头像失败', err)
-            wx.hideLoading()
-            wx.showToast({ title: '上传失败', icon: 'none' })
-          }
-        })
+  // 微信官方 chooseAvatar 组件回调
+  onChooseAvatarBtn(e) {
+    const { avatarUrl } = e.detail
+    wx.showLoading({ title: '上传中...' })
+    const cloudPath = `avatar/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
+    wx.cloud.uploadFile({
+      cloudPath,
+      filePath: avatarUrl,
+      success: (uploadRes) => {
+        this.setData({ avatarUrl: uploadRes.fileID })
+        wx.hideLoading()
+        wx.showToast({ title: '上传成功', icon: 'success' })
+      },
+      fail: (err) => {
+        console.error('上传头像失败', err)
+        wx.hideLoading()
+        wx.showToast({ title: '上传失败', icon: 'none' })
       }
     })
   },
+
 
   // 昵称输入
   onNickNameInput(e) {

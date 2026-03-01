@@ -593,10 +593,33 @@
   margin-bottom: 32rpx;
 }
 
+.edit-avatar-wrap-btn {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: normal !important;
+}
+.edit-avatar-wrap-btn::after {
+  border: none !important;
+}
 .edit-avatar-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* 照片保留提示 */
+.photo-notice {
+  padding: 12rpx 20rpx;
+  margin-bottom: 16rpx;
+}
+.photo-notice-text {
+  font-size: 22rpx;
+  color: #888;
 }
 
 .edit-avatar {

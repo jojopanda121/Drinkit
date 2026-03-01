@@ -78,7 +78,34 @@
       <text class="empty-sub">去勋章墙开启一个吧</text>
     </view>
 
+    <!-- 未成年人饮酒声明 -->
+    <view class="disclaimer">
+      <text class="disclaimer-text">饮酒需适量，未成年人禁止饮酒</text>
+    </view>
+
     <!-- 底部占位 (给 tabBar 留空间) -->
     <view style="height: 140rpx;"></view>
+  </view>
+
+  <!-- 授权弹窗（使用微信官方 chooseAvatar + nickname 组件） -->
+  <view class="auth-modal" wx:if="{{showAuthModal}}">
+    <view class="auth-overlay"></view>
+    <view class="auth-content">
+      <text class="auth-title">欢迎使用喝了么</text>
+      <text class="auth-subtitle">请设置你的头像和昵称</text>
+
+      <button class="auth-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image class="auth-avatar" src="{{authAvatarUrl || '/images/tabbar/placeholder.png'}}" mode="aspectFill"/>
+        <text class="auth-avatar-hint">点击选择头像</text>
+      </button>
+
+      <form>
+        <input class="auth-input" type="nickname" placeholder="请输入昵称" bindinput="onAuthNickName" value="{{authNickName}}"/>
+      </form>
+
+      <button class="auth-submit-btn" bindtap="submitAuth">确认进入</button>
+
+      <text class="auth-disclaimer">饮酒需适量，未成年人禁止饮酒</text>
+    </view>
   </view>
 </view>

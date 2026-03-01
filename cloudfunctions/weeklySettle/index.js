@@ -58,12 +58,16 @@ exports.main = async (event, context) => {
         ranking, createdAt: new Date() }
     })
 
-    // Reset weekly counters for all users
+    // Reset weekly counters for all users - 统一使用 doc(uid)
     const userIds = Object.keys(userCounts)
     for (const uid of userIds) {
-      await db.collection('Users').where({ openid: uid }).update({
-        data: { weeklyCheckInCount: 0 }
-      })
+      try {
+        await db.collection('Users').doc(uid).update({
+          data: { weeklyCheckInCount: 0 }
+        })
+      } catch (e) {
+        // 用户可能不存在，跳过
+      }
     }
 
     return {

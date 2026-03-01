@@ -2,8 +2,10 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const $ = db.command.aggregate
 
-const LEVEL_THRESHOLDS = [0, 10, 30, 60, 100, 160, 240, 350, 500, 700]
+// 等级经验阈值 - 与前端 app.js 保持一致
+const LEVEL_THRESHOLDS = [0, 100, 500, 1000, 3000, 5000, 10000, 20000, 30000, 50000]
 
 function calcLevel(exp) {
   let level = 1
@@ -14,14 +16,18 @@ function calcLevel(exp) {
 }
 
 async function checkMedals(userId, drinkType) {
-  const checkins = await db.collection('CheckIns')
-    .where({ userId }).get()
-  const records = checkins.data
-  // 品类勋章: count by drinkType
+  // 使用聚合统计品类数量，避免 .get() 默认20条限制
+  const countRes = await db.collection('CheckIns')
+    .aggregate()
+    .match({ userId })
+    .group({ _id: '$drinkType', count: $.sum(1) })
+    .end()
+
   const typeCounts = {}
-  records.forEach(r => {
-    typeCounts[r.drinkType] = (typeCounts[r.drinkType] || 0) + 1
+  countRes.list.forEach(r => {
+    typeCounts[r._id] = r.count
   })
+
   const newMedals = []
   const typeThresholds = [
     { count: 5, suffix: '初识' },
@@ -29,9 +35,8 @@ async function checkMedals(userId, drinkType) {
     { count: 50, suffix: '大师' }
   ]
 
-  // Check existing medals
   const existingRes = await db.collection('UserMedals')
-    .where({ userId }).get()
+    .where({ userId }).limit(100).get()
   const existingNames = new Set(existingRes.data.map(m => m.medalName))
 
   for (const [type, count] of Object.entries(typeCounts)) {
@@ -44,7 +49,6 @@ async function checkMedals(userId, drinkType) {
     }
   }
 
-  // Batch insert new medals
   for (const medal of newMedals) {
     await db.collection('UserMedals').add({ data: medal })
   }
@@ -58,7 +62,6 @@ exports.main = async (event, context) => {
     location, locationName, barName, city, latitude, longitude } = event
 
   try {
-    // Calculate alcohol amount (grams of pure alcohol)
     const actualVolume = volumeMl || volume || 330
     const alcoholGrams = actualVolume * (abv / 100) * 0.789
     const now = new Date()
@@ -76,54 +79,47 @@ exports.main = async (event, context) => {
       barName,
       latitude,
       longitude,
-      city: city || locationName, // 保存城市信息
+      city: city || '',
       createdAt: now
     }
 
     const addRes = await db.collection('CheckIns').add({ data: checkInData })
 
-    // Update user stats
-    const userRes = await db.collection('Users').where({ _openid: openid }).get()
+    // 统一使用 doc(openid) 查询用户
+    let user = null
+    try {
+      const userRes = await db.collection('Users').doc(openid).get()
+      user = userRes.data
+    } catch (e) {
+      // 用户记录不存在
+    }
 
-    if (userRes.data.length === 0) {
-      // 用户不存在，创建用户记录
-      await db.collection('Users').add({
+    if (!user) {
+      await db.collection('Users').doc(openid).set({
         data: {
-          _openid: openid,
           exp: 100,
           level: 1,
-          city: city || locationName,
+          city: city || '',
           createdAt: now,
           updatedAt: now
         }
       })
     } else {
-      const user = userRes.data[0]
       const newExp = (user.exp || 0) + 100
       const newLevel = calcLevel(newExp)
-      const leveledUp = newLevel > (user.level || 1)
-
-      // 更新用户信息，包括城市
       const updateData = {
         exp: newExp,
         level: newLevel,
         updatedAt: now
       }
+      if (city) updateData.city = city
 
-      // 如果有城市信息，更新用户的城市
-      if (city) {
-        updateData.city = city
-      }
-
-      await db.collection('Users').where({ _openid: openid }).update({
+      await db.collection('Users').doc(openid).update({
         data: updateData
       })
     }
 
-    // Check medals inline
     const newMedals = await checkMedals(openid, drinkType)
-
-    // Update active challenges
     await updateChallenges(openid)
 
     return {
@@ -148,7 +144,6 @@ async function updateChallenges(userId) {
       .get()
 
     for (const challenge of challengesRes.data) {
-      // 获取连续打卡天数
       const checkInsRes = await db.collection('CheckIns')
         .where({ userId })
         .orderBy('createdAt', 'desc')
@@ -163,18 +158,16 @@ async function updateChallenges(userId) {
       for (let i = 1; i < dates.length; i++) {
         const prev = new Date(dates[i - 1])
         const curr = new Date(dates[i])
-        const diff = (prev - curr) / (1000 * 60 * 60 * 24)
+        const diff = Math.round((prev - curr) / (1000 * 60 * 60 * 24))
         if (diff === 1) streak++
         else break
       }
 
-      // 更新挑战进度
       const updateData = {
         currentStreak: streak,
         updatedAt: new Date()
       }
 
-      // 如果达到目标，标记为完成
       if (streak >= challenge.threshold) {
         updateData.status = 'completed'
         updateData.completedAt = new Date()
