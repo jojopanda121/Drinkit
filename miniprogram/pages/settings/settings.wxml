@@ -4,12 +4,12 @@
 
   <!-- 内容区域 -->
   <view class="content-wrapper" style="padding-top: {{safeTop}}px;">
-    <!-- 头像设置 -->
+    <!-- 头像设置（使用微信官方 chooseAvatar 组件） -->
     <view class="settings-section">
-      <view class="avatar-section" bindtap="chooseAvatar">
-        <image class="avatar-large" src="{{avatarUrl ? avatarUrl : 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lhia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgq0FulRNBc22btbjg0iabIAQ0m3oA/0'}}" mode="aspectFill"/>
+      <button class="avatar-section-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatarBtn">
+        <image class="avatar-large" src="{{avatarUrl ? avatarUrl : '/images/tabbar/placeholder.png'}}" mode="aspectFill"/>
         <view class="avatar-hint">点击更换头像</view>
-      </view>
+      </button>
     </view>
 
     <!-- 基本信息 -->
@@ -20,6 +20,7 @@
         <text class="setting-label">昵称</text>
         <input
           class="setting-input"
+          type="nickname"
           value="{{nickName}}"
           bindinput="onNickNameInput"
           placeholder="请输入昵称"

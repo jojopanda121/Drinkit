@@ -336,4 +336,117 @@
   margin-top: 6rpx;
 }
 
+/* ========== 未成年人声明 ========== */
+.disclaimer {
+  text-align: center;
+  padding: 20rpx 0;
+  margin: 0 32rpx;
+}
+.disclaimer-text {
+  font-size: 22rpx;
+  color: #666;
+  letter-spacing: 1rpx;
+}
+
+/* ========== 授权弹窗 ========== */
+.auth-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.auth-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+}
+.auth-content {
+  position: relative;
+  width: 600rpx;
+  background: #1e1e2e;
+  border-radius: 32rpx;
+  padding: 60rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1rpx solid rgba(255, 215, 0, 0.15);
+  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.5);
+}
+.auth-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #FFD700;
+  margin-bottom: 12rpx;
+}
+.auth-subtitle {
+  font-size: 26rpx;
+  color: #999;
+  margin-bottom: 40rpx;
+}
+.auth-avatar-btn {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 0 30rpx !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: normal !important;
+}
+.auth-avatar-btn::after {
+  border: none !important;
+}
+.auth-avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(255, 215, 0, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+}
+.auth-avatar-hint {
+  font-size: 22rpx;
+  color: #888;
+  margin-top: 12rpx;
+}
+.auth-input {
+  width: 100%;
+  height: 80rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #fff;
+  margin-bottom: 30rpx;
+  box-sizing: border-box;
+}
+.auth-submit-btn {
+  width: 100% !important;
+  height: 80rpx;
+  line-height: 80rpx;
+  background: linear-gradient(135deg, #d4a843, #f0c060) !important;
+  color: #1a1a2e !important;
+  border: none !important;
+  border-radius: 40rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+.auth-submit-btn::after {
+  border: none !important;
+}
+.auth-disclaimer {
+  font-size: 20rpx;
+  color: #666;
+  margin-top: 10rpx;
+}
+
 

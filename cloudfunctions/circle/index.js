@@ -36,10 +36,14 @@ async function createCircle(openid, name) {
       members: [openid], createdAt: new Date()
     }
   })
-  // 更新用户的圈子列表
-  await db.collection('Users').where({ openid }).update({
-    data: { circles: _.push(res._id) }
-  })
+  // 统一使用 doc(openid) 更新用户
+  try {
+    await db.collection('Users').doc(openid).update({
+      data: { circles: _.push(res._id) }
+    })
+  } catch (e) {
+    console.error('更新用户圈子列表失败', e)
+  }
   return { code: 0, data: { circleId: res._id } }
 }
 
@@ -51,9 +55,13 @@ async function joinCircle(openid, circleId) {
   await db.collection('Circles').doc(circleId).update({
     data: { members: _.push(openid) }
   })
-  await db.collection('Users').where({ openid }).update({
-    data: { circles: _.push(circleId) }
-  })
+  try {
+    await db.collection('Users').doc(openid).update({
+      data: { circles: _.push(circleId) }
+    })
+  } catch (e) {
+    console.error('更新用户圈子列表失败', e)
+  }
   return { code: 0, message: '加入成功' }
 }
 
@@ -64,28 +72,53 @@ async function getCircleFeed(circleId) {
     .where({ userId: _.in(members) })
     .orderBy('createdAt', 'desc').limit(50).get()
 
-  // 获取用户信息
-  const usersRes = await db.collection('Users')
-    .where({ openid: _.in(members) }).get()
-  const usersMap = {}
-  usersRes.data.forEach(u => { usersMap[u.openid] = u })
-
-  // 获取每条打卡的敬一杯数和评论
-  const feed = []
-  for (const c of checkIns.data) {
-    const cheersRes = await db.collection('Cheers')
-      .where({ checkInId: c._id }).count()
-    const commentsRes = await db.collection('Comments')
-      .where({ checkInId: c._id })
-      .orderBy('createdAt', 'desc').limit(3).get()
-    const user = usersMap[c.userId] || {}
-    feed.push({
-      ...c, nickname: user.nickname || '匿名',
-      avatarUrl: user.avatarUrl || '',
-      cheersCount: cheersRes.total,
-      comments: commentsRes.data
-    })
+  if (checkIns.data.length === 0) {
+    return { code: 0, data: [] }
   }
+
+  // 批量获取用户信息 - 统一使用 _id
+  const usersRes = await db.collection('Users')
+    .where({ _id: _.in(members) }).limit(100).get()
+  const usersMap = {}
+  usersRes.data.forEach(u => { usersMap[u._id] = u })
+
+  // 批量获取所有相关的 cheers 和 comments，避免 N+1 查询
+  const checkInIds = checkIns.data.map(c => c._id)
+
+  const [cheersRes, commentsRes] = await Promise.all([
+    db.collection('Cheers')
+      .where({ checkInId: _.in(checkInIds) })
+      .limit(1000).get(),
+    db.collection('Comments')
+      .where({ checkInId: _.in(checkInIds) })
+      .orderBy('createdAt', 'desc')
+      .limit(1000).get()
+  ])
+
+  // 构建 checkInId -> cheers count 映射
+  const cheersCountMap = {}
+  cheersRes.data.forEach(c => {
+    cheersCountMap[c.checkInId] = (cheersCountMap[c.checkInId] || 0) + 1
+  })
+
+  // 构建 checkInId -> comments 映射
+  const commentsMap = {}
+  commentsRes.data.forEach(c => {
+    if (!commentsMap[c.checkInId]) commentsMap[c.checkInId] = []
+    commentsMap[c.checkInId].push(c)
+  })
+
+  const feed = checkIns.data.map(c => {
+    const user = usersMap[c.userId] || {}
+    return {
+      ...c,
+      nickname: user.nickName || '匿名',
+      avatarUrl: user.avatarUrl || '',
+      cheersCount: cheersCountMap[c._id] || 0,
+      comments: (commentsMap[c._id] || []).slice(0, 3)
+    }
+  })
+
   return { code: 0, data: feed }
 }
 
@@ -95,7 +128,6 @@ async function addCheers(openid, checkInId) {
   if (existing.total > 0) {
     return { code: -1, message: '已敬过一杯' }
   }
-  // 获取被敬一杯的用户ID
   const checkIn = await db.collection('CheckIns').doc(checkInId).get()
   await db.collection('Cheers').add({
     data: {
@@ -107,13 +139,17 @@ async function addCheers(openid, checkInId) {
 }
 
 async function addComment(openid, checkInId, content) {
-  // 获取用户昵称
-  const userRes = await db.collection('Users')
-    .where({ openid }).get()
-  const nickname = userRes.data[0]?.nickname || '匿名'
+  // 统一使用 doc(openid) 获取用户昵称
+  let nickName = '匿名'
+  try {
+    const userRes = await db.collection('Users').doc(openid).get()
+    nickName = userRes.data.nickName || '匿名'
+  } catch (e) {
+    // 用户不存在
+  }
   await db.collection('Comments').add({
     data: {
-      checkInId, userId: openid, nickname,
+      checkInId, userId: openid, nickName,
       content, createdAt: new Date()
     }
   })
@@ -121,21 +157,28 @@ async function addComment(openid, checkInId, content) {
 }
 
 async function getUserCircles(openid) {
-  const userRes = await db.collection('Users')
-    .where({ openid }).get()
-  const circleIds = userRes.data[0]?.circles || []
+  // 统一使用 doc(openid)
+  let circleIds = []
+  try {
+    const userRes = await db.collection('Users').doc(openid).get()
+    circleIds = userRes.data.circles || []
+  } catch (e) {
+    return { code: 0, data: [] }
+  }
   if (circleIds.length === 0) return { code: 0, data: [] }
 
+  // 批量查询圈子信息，避免逐条查询
   const circles = []
-  for (const id of circleIds) {
-    try {
-      const c = await db.collection('Circles').doc(id).get()
-      circles.push({
-        _id: c.data._id, name: c.data.name,
-        memberCount: c.data.members.length,
-        creatorId: c.data.creatorId
-      })
-    } catch (e) { /* 圈子可能已删除 */ }
-  }
+  const batchRes = await db.collection('Circles')
+    .where({ _id: _.in(circleIds) })
+    .limit(100).get()
+
+  batchRes.data.forEach(c => {
+    circles.push({
+      _id: c._id, name: c.name,
+      memberCount: c.members.length,
+      creatorId: c.creatorId
+    })
+  })
   return { code: 0, data: circles }
 }

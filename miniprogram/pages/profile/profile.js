@@ -57,7 +57,7 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 4 })
+      this.getTabBar().setData({ selected: 3 })
     }
     // 每次显示时都重新加载用户信息，确保状态正确
     this.loadProfile()
@@ -72,68 +72,6 @@ Page({
     const capsuleBottom = menuButton.bottom
     const safeTop = capsuleBottom + 10
     this.setData({ safeTop })
-  },
-
-  // 请求用户授权
-  async requestUserProfile() {
-    // 如果没有登录，先登录
-    if (!this._userId || !app.globalData.openid) {
-      try {
-        const res = await wx.cloud.callFunction({ name: 'login' })
-        if (res.result && res.result.openid) {
-          this._userId = res.result.openid
-          app.globalData.openid = res.result.openid
-        } else {
-          wx.showToast({ title: '登录失败', icon: 'none' })
-          return
-        }
-      } catch (err) {
-        console.error('登录失败', err)
-        wx.showToast({ title: '登录失败，请检查云函数', icon: 'none' })
-        return
-      }
-    }
-    
-    try {
-      const res = await wx.getUserProfile({
-        desc: '用于完善个人资料'
-      })
-      const { avatarUrl, nickName } = res.userInfo
-      this.setData({ avatarUrl, nickName })
-
-      // 先尝试查询用户是否已存在
-      try {
-        const { data } = await db.collection('Users').doc(this._userId).get()
-        // 用户已存在，更新数据
-        await db.collection('Users').doc(this._userId).update({
-          data: {
-            avatarUrl,
-            nickName,
-            updatedAt: db.serverDate()
-          }
-        })
-      } catch (e) {
-        // 用户不存在，创建新记录
-        await db.collection('Users').add({
-          data: {
-            _id: this._userId,
-            avatarUrl,
-            nickName,
-            exp: 0,
-            level: 1,
-            createdAt: db.serverDate(),
-            updatedAt: db.serverDate()
-          }
-        })
-      }
-      
-      // 重新加载资料
-      this.loadProfile()
-    } catch (err) {
-      console.log('用户拒绝授权', err)
-      // 如果用户拒绝授权，也重新加载资料（可能已有记录）
-      this.loadProfile()
-    }
   },
 
   async loadProfile() {
@@ -168,8 +106,8 @@ Page({
           age: data.age || ''
         })
       } else {
-        // 新用户，请求授权
-        this.requestUserProfile()
+        // 新用户，引导去设置页面
+        wx.showToast({ title: '请先设置个人资料', icon: 'none' })
       }
     } catch (err) {
       console.error('加载用户信息失败', err)
@@ -494,29 +432,22 @@ Page({
     })
   },
 
-  // 选择头像（使用微信头像选择器）
-  chooseAvatar() {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const tempFilePath = res.tempFiles[0].tempFilePath
-        // 上传到云存储
-        const cloudPath = `avatar/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
-        wx.cloud.uploadFile({
-          cloudPath,
-          filePath: tempFilePath,
-          success: (uploadRes) => {
-            this.setData({
-              'editForm.avatarUrl': uploadRes.fileID
-            })
-          },
-          fail: (err) => {
-            console.error('上传头像失败', err)
-            wx.showToast({ title: '上传头像失败', icon: 'none' })
-          }
+  // 微信官方 chooseAvatar 组件回调
+  onEditChooseAvatar(e) {
+    const { avatarUrl } = e.detail
+    // 上传到云存储
+    const cloudPath = `avatar/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
+    wx.cloud.uploadFile({
+      cloudPath,
+      filePath: avatarUrl,
+      success: (uploadRes) => {
+        this.setData({
+          'editForm.avatarUrl': uploadRes.fileID
         })
+      },
+      fail: (err) => {
+        console.error('上传头像失败', err)
+        wx.showToast({ title: '上传头像失败', icon: 'none' })
       }
     })
   },

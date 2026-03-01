@@ -21,11 +21,14 @@ exports.main = async (event, context) => {
   const weekStart = getWeekStart()
 
   try {
-    // 获取当前用户信息（包括城市）
-    const currentUserRes = await db.collection('Users')
-      .where({ _openid: currentUserId })
-      .get()
-    const currentUser = currentUserRes.data[0] || {}
+    // 获取当前用户信息（包括城市）- 统一使用 doc(openid)
+    let currentUser = {}
+    try {
+      const currentUserRes = await db.collection('Users').doc(currentUserId).get()
+      currentUser = currentUserRes.data
+    } catch (e) {
+      // 用户不存在
+    }
     const userCity = currentUser.city || ''
 
     // Get this week's check-ins
@@ -51,13 +54,14 @@ exports.main = async (event, context) => {
       }
     }
 
+    // 统一使用 _id 查询用户
     const usersRes = await db.collection('Users')
-      .where({ _openid: _.in(userIds) })
+      .where({ _id: _.in(userIds) })
       .limit(100)
       .get()
     const usersMap = {}
     usersRes.data.forEach(u => {
-      usersMap[u._openid] = u
+      usersMap[u._id] = u
     })
 
     // Build ranking list

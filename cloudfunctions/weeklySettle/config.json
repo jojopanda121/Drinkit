@@ -1,0 +1,9 @@
+{
+  "triggers": [
+    {
+      "name": "weeklySettleTrigger",
+      "type": "timer",
+      "config": "0 0 10 ? * MON *"
+    }
+  ]
+}

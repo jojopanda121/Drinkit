@@ -2,7 +2,14 @@
   "permissions": {
     "describe": "get",
     "delete": "delete"
-    },
-    "timeout": 60,
-    "memory": 256
+  },
+  "timeout": 60,
+  "memory": 256,
+  "triggers": [
+    {
+      "name": "dailyCleanupTrigger",
+      "type": "timer",
+      "config": "0 0 3 * * * *"
+    }
+  ]
 }

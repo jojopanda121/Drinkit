@@ -59,7 +59,7 @@ Page({
 
   async onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 3 })
+      this.getTabBar().setData({ selected: 2 })
     }
     await this.loadUserData()
   },
@@ -100,14 +100,26 @@ Page({
         .where({ userId: app.globalData.openid })
         .count()
 
-      // 获取所有打卡记录（用于统计品类）
-      const allRes = await db.collection('CheckIns')
-        .where({ userId: app.globalData.openid })
-        .get()
+      // 分批获取所有打卡记录（客户端每次最多20条）
+      const total = totalRes.total
+      const batchSize = 20
+      const batchCount = Math.ceil(total / batchSize)
+      const batchPromises = []
+      for (let i = 0; i < batchCount; i++) {
+        batchPromises.push(
+          db.collection('CheckIns')
+            .where({ userId: app.globalData.openid })
+            .skip(i * batchSize)
+            .limit(batchSize)
+            .get()
+        )
+      }
+      const batchResults = await Promise.all(batchPromises)
+      const allRecords = batchResults.reduce((acc, cur) => acc.concat(cur.data), [])
 
       // 统计各品类打卡次数
       const categoryCount = {}
-      allRes.data.forEach(item => {
+      allRecords.forEach(item => {
         const type = item.drinkType || '其他'
         categoryCount[type] = (categoryCount[type] || 0) + 1
       })

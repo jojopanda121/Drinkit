@@ -26,9 +26,6 @@ Page({
     this.setData({ safeTop });
   },
   onShow() {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 2 });
-    }
     if (this.data.currentCircle) this.loadCircleFeed(this.data.currentCircle._id);
   },
 

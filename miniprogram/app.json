@@ -36,12 +36,6 @@
         "selectedIconPath": "images/tabbar/placeholder.png"
       },
       {
-        "pagePath": "pages/circle/circle",
-        "text": "酒友圈",
-        "iconPath": "images/tabbar/placeholder.png",
-        "selectedIconPath": "images/tabbar/placeholder.png"
-      },
-      {
         "pagePath": "pages/medals/medals",
         "text": "勋章",
         "iconPath": "images/tabbar/placeholder.png",
