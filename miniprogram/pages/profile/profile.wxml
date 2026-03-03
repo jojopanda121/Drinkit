@@ -52,7 +52,7 @@
         <view class="calendar-month-nav">
           <text class="nav-btn" bindtap="prevMonth">‹</text>
           <text class="current-month">{{currentYear}}年{{currentMonth}}月</text>
-          <text class="nav-btn {{(currentYear >= currentYear && currentMonth >= currentMonth) ? 'disabled' : ''}}" bindtap="nextMonth">›</text>
+          <text class="nav-btn {{isCurrentMonth ? 'disabled' : ''}}" bindtap="nextMonth">›</text>
         </view>
         
         <!-- 星期标题 -->

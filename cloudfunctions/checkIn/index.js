@@ -136,33 +136,45 @@ exports.main = async (event, context) => {
   }
 }
 
-// 更新挑战进度
+// 更新挑战进度（fetch check-ins once, reuse for all challenges）
 async function updateChallenges(userId) {
   try {
     const challengesRes = await db.collection('UserChallenges')
       .where({ userId, status: 'active' })
       .get()
 
-    for (const challenge of challengesRes.data) {
-      const checkInsRes = await db.collection('CheckIns')
-        .where({ userId })
-        .orderBy('createdAt', 'desc')
-        .limit(100)
-        .get()
+    if (challengesRes.data.length === 0) return
 
-      const dates = [...new Set(checkInsRes.data.map(r =>
-        new Date(r.createdAt).toISOString().slice(0, 10)
-      ))].sort().reverse()
+    // Fetch check-in dates once
+    const checkInsRes = await db.collection('CheckIns')
+      .where({ userId })
+      .orderBy('createdAt', 'desc')
+      .limit(100)
+      .get()
 
-      let streak = 1
-      for (let i = 1; i < dates.length; i++) {
-        const prev = new Date(dates[i - 1])
-        const curr = new Date(dates[i])
-        const diff = Math.round((prev - curr) / (1000 * 60 * 60 * 24))
-        if (diff === 1) streak++
-        else break
+    const dates = [...new Set(checkInsRes.data.map(r =>
+      new Date(r.createdAt).toISOString().slice(0, 10)
+    ))].sort().reverse()
+
+    // Verify streak starts from today or yesterday
+    let streak = 0
+    if (dates.length > 0) {
+      const today = new Date().toISOString().slice(0, 10)
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+      if (dates[0] === today || dates[0] === yesterday) {
+        streak = 1
+        for (let i = 1; i < dates.length; i++) {
+          const prev = new Date(dates[i - 1])
+          const curr = new Date(dates[i])
+          const diff = Math.round((prev - curr) / (1000 * 60 * 60 * 24))
+          if (diff === 1) streak++
+          else break
+        }
       }
+    }
 
+    // Update all active challenges with the same streak
+    for (const challenge of challengesRes.data) {
       const updateData = {
         currentStreak: streak,
         updatedAt: new Date()

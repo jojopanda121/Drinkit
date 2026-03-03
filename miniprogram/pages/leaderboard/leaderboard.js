@@ -2,7 +2,8 @@ Page({
   data: {
     safeTop: 0,
     activeTab: 'city',
-    weekLabel: '',
+    activePeriod: 'week',
+    periodLabel: '',
     rankList: [],
     restList: [],
     myRank: null,
@@ -11,11 +12,10 @@ Page({
 
   onLoad() {
     this.calculateSafeArea();
-    this.setWeekLabel();
+    this.setPeriodLabel();
     this.getUserCity();
   },
 
-  // 计算安全区域
   calculateSafeArea() {
     const systemInfo = wx.getSystemInfoSync();
     const menuButton = wx.getMenuButtonBoundingClientRect();
@@ -31,11 +31,27 @@ Page({
     this.loadRanking();
   },
 
-  setWeekLabel() {
+  setPeriodLabel() {
     const now = new Date();
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
-    const weekNum = Math.ceil(((now - startOfYear) / 86400000 + startOfYear.getDay() + 1) / 7);
-    this.setData({ weekLabel: `${now.getFullYear()}年 第${weekNum}周` });
+    const period = this.data.activePeriod;
+
+    if (period === 'week') {
+      const startOfYear = new Date(now.getFullYear(), 0, 1);
+      const weekNum = Math.ceil(((now - startOfYear) / 86400000 + startOfYear.getDay() + 1) / 7);
+      this.setData({ periodLabel: `${now.getFullYear()}年 第${weekNum}周` });
+    } else if (period === 'month') {
+      this.setData({ periodLabel: `${now.getFullYear()}年${now.getMonth() + 1}月` });
+    } else if (period === 'year') {
+      this.setData({ periodLabel: `${now.getFullYear()}年度` });
+    }
+  },
+
+  switchPeriod(e) {
+    const period = e.currentTarget.dataset.period;
+    if (period === this.data.activePeriod) return;
+    this.setData({ activePeriod: period });
+    this.setPeriodLabel();
+    this.loadRanking();
   },
 
   switchTab(e) {
@@ -45,13 +61,11 @@ Page({
     this.loadRanking();
   },
 
-  // 获取用户城市
   getUserCity() {
     const app = getApp();
     if (app.globalData.userCity) {
       this.setData({ userCity: app.globalData.userCity });
     } else {
-      // 从数据库获取
       const db = wx.cloud.database();
       if (app.globalData.openid) {
         db.collection('Users').doc(app.globalData.openid).get().then(res => {
@@ -73,17 +87,19 @@ Page({
     try {
       const { result } = await wx.cloud.callFunction({
         name: 'getRanking',
-        data: { type: this.data.activeTab }
+        data: {
+          type: this.data.activeTab,
+          period: this.data.activePeriod
+        }
       });
       const list = result.rankList || [];
 
-      // 分离前50名和当前用户（如果不在前50）
-      let top50 = list.filter(item => !item.isCurrentUser);
+      let top = list.filter(item => !item.isCurrentUser);
       let currentUserOutside = list.find(item => item.isCurrentUser);
 
       this.setData({
-        rankList: top50.slice(0, 3),
-        restList: top50.slice(3),
+        rankList: top.slice(0, 3),
+        restList: top.slice(3),
         myRank: currentUserOutside || result.myRank || null
       });
     } catch (err) {

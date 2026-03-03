@@ -253,26 +253,20 @@ Page({
   },
 
   reverseGeocode(lat, lng) {
-    wx.request({
-      url: 'https://apis.map.qq.com/ws/geocoder/v1/',
-      data: {
-        location: `${lat},${lng}`,
-        key: 'UMIBZ-Z6OKT-NMRXS-LEG7O-QVQG3-IAF5S',
-        get_poi: 0
-      },
-      success: (res) => {
-        if (res.data && res.data.status === 0) {
-          const city = res.data.result.address_component.city;
-          this.setData({ city });
-          app.globalData.userCity = city;
-          this.saveUserCity(city);
-        } else {
-          this.setData({ city: '未知城市' });
-        }
-      },
-      fail: () => {
-        this.setData({ city: '定位失败' });
+    wx.cloud.callFunction({
+      name: 'geocode',
+      data: { latitude: lat, longitude: lng }
+    }).then(res => {
+      if (res.result && res.result.code === 0) {
+        const city = res.result.data.city;
+        this.setData({ city });
+        app.globalData.userCity = city;
+        this.saveUserCity(city);
+      } else {
+        this.setData({ city: '未知城市' });
       }
+    }).catch(() => {
+      this.setData({ city: '定位失败' });
     });
   },
 
