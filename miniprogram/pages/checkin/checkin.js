@@ -111,32 +111,25 @@ Page({
     })
   },
 
-  // 逆地理编码
+  // 逆地理编码（通过云函数代理，避免暴露 API key）
   reverseGeocode(lat, lng) {
-    wx.request({
-      url: `https://apis.map.qq.com/ws/geocoder/v1/`,
-      data: {
-        location: `${lat},${lng}`,
-        key: 'UMIBZ-Z6OKT-NMRXS-LEG7O-QVQG3-IAF5S',
-        get_poi: 1
-      },
-      success: res => {
-        const data = res.data && res.data.result
-        if (data && res.data.status === 0) {
-          const addr = data.address_component
-          const city = addr.city
-          const location = `${addr.city}${addr.district}`
-          this.setData({
-            locationName: location,
-            city: city // 保存城市
-          })
-        } else {
-          this.setData({ locationName: '定位失败' })
-        }
-      },
-      fail: () => {
+    wx.cloud.callFunction({
+      name: 'geocode',
+      data: { latitude: lat, longitude: lng }
+    }).then(res => {
+      if (res.result && res.result.code === 0) {
+        const data = res.result.data
+        const city = data.city
+        const location = `${data.city}${data.district}`
+        this.setData({
+          locationName: location,
+          city: city
+        })
+      } else {
         this.setData({ locationName: '定位失败' })
       }
+    }).catch(() => {
+      this.setData({ locationName: '定位失败' })
     })
   },
 
@@ -203,12 +196,12 @@ Page({
             wx.showToast({ title: '打卡成功', icon: 'success' })
 
             // 打卡成功后返回首页并刷新数据
+            // 先获取上一页引用，navigateBack 后栈会变化
+            const pages = getCurrentPages()
+            const prevPage = pages[pages.length - 2]
             setTimeout(() => {
               wx.navigateBack({
-                success: () => {
-                  // 获取首页实例并刷新数据
-                  const pages = getCurrentPages()
-                  const prevPage = pages[pages.length - 2]
+                complete: () => {
                   if (prevPage && prevPage.route === 'pages/index/index') {
                     prevPage.loadWeeklyCount()
                     prevPage.loadMedalProgress()

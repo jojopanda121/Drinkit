@@ -114,9 +114,10 @@ async function checkSocialMedals(userId, existing) {
 }
 
 exports.main = async (event, context) => {
-  const { userId } = event
+  const wxContext = cloud.getWXContext()
+  const userId = wxContext.OPENID
   if (!userId) {
-    return { code: -1, message: '缺少userId参数' }
+    return { code: -1, message: '无法获取用户身份' }
   }
 
   try {

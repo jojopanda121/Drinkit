@@ -14,45 +14,55 @@ function getWeekStart() {
 }
 
 exports.main = async (event, context) => {
-  const { myCount, userCity } = event
+  const wxContext = cloud.getWXContext()
+  const currentUserId = wxContext.OPENID
   const weekStart = getWeekStart()
 
   try {
-    // 获取本周所有打卡记录
+    // Get current user's city from DB
+    let userCity = ''
+    try {
+      const userRes = await db.collection('Users').doc(currentUserId).get()
+      userCity = userRes.data.city || ''
+    } catch (e) {
+      // user not found
+    }
+
+    // Get this week's check-ins
     const checkInsRes = await db.collection('CheckIns')
       .where({ createdAt: _.gte(weekStart) })
       .limit(1000)
       .get()
     const checkIns = checkInsRes.data
 
-    // 按用户ID统计打卡次数
+    // Aggregate by userId
     const userCounts = {}
     checkIns.forEach(c => {
       userCounts[c.userId] = (userCounts[c.userId] || 0) + 1
     })
 
-    // 获取用户详细信息
     const userIds = Object.keys(userCounts)
     if (userIds.length === 0) {
-      return {
-        code: 0,
-        cityBeatPercent: 0,
-        nationalBeatPercent: 0
-      }
+      return { code: 0, cityBeatPercent: 0, nationalBeatPercent: 0 }
     }
 
-    // 统一使用 _id 查询用户
-    const usersRes = await db.collection('Users')
-      .where({ _id: _.in(userIds) })
-      .limit(1000)
-      .get()
+    // Compute myCount from actual data
+    const myCount = userCounts[currentUserId] || 0
 
+    // Fetch user details for city filtering
+    let allUsers = []
+    for (let i = 0; i < userIds.length; i += 100) {
+      const batch = userIds.slice(i, i + 100)
+      const usersRes = await db.collection('Users')
+        .where({ _id: _.in(batch) })
+        .limit(100)
+        .get()
+      allUsers = allUsers.concat(usersRes.data)
+    }
     const usersMap = {}
-    usersRes.data.forEach(u => {
-      usersMap[u._id] = u
-    })
+    allUsers.forEach(u => { usersMap[u._id] = u })
 
-    // 全国排名计算
+    // National beat percentage
     const allCounts = Object.values(userCounts)
     const totalUsers = allCounts.length
     const usersBelowNational = allCounts.filter(count => count < myCount).length
@@ -60,7 +70,7 @@ exports.main = async (event, context) => {
       ? Math.round((usersBelowNational / totalUsers) * 100)
       : 0
 
-    // 城市排名计算
+    // City beat percentage
     let cityBeatPercent = 0
     if (userCity) {
       const cityCounts = []
@@ -78,17 +88,9 @@ exports.main = async (event, context) => {
         : 0
     }
 
-    return {
-      code: 0,
-      cityBeatPercent,
-      nationalBeatPercent
-    }
+    return { code: 0, cityBeatPercent, nationalBeatPercent }
   } catch (err) {
     console.error('getBeatPercentage error:', err)
-    return {
-      code: -1,
-      message: '获取战胜百分比失败',
-      error: err.message
-    }
+    return { code: -1, message: '获取战胜百分比失败', error: err.message }
   }
 }

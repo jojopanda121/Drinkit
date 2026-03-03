@@ -35,6 +35,7 @@ Page({
     showCalendar: false,
     currentYear: new Date().getFullYear(),
     currentMonth: new Date().getMonth() + 1,
+    isCurrentMonth: true,
     calendarDays: [],
     calendarCheckins: {},  // 日期 -> 打卡记录映射
     // 酒类图标映射
@@ -55,15 +56,17 @@ Page({
     this.loadProfile()
   },
 
-  onShow() {
+  async onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 })
     }
-    // 每次显示时都重新加载用户信息，确保状态正确
-    this.loadProfile()
-    this.loadStats()
-    this.loadRecentCheckins()
-    this.loadBeatPercentage()
+    // 先确保 loadProfile 完成（设置 _userId），再加载其他数据
+    await this.loadProfile()
+    if (this._userId) {
+      this.loadStats()
+      this.loadRecentCheckins()
+      this.loadBeatPercentage()
+    }
   },
 
   calculateSafeArea() {
@@ -76,15 +79,17 @@ Page({
 
   async loadProfile() {
     try {
-      const { result } = await wx.cloud.callFunction({ name: 'login' })
-      
-      if (!result || !result.openid) {
-        console.error('登录失败，未获取到openid')
-        return
+      // Reuse cached openid if available, avoid redundant login calls
+      if (!app.globalData.openid) {
+        const { result } = await wx.cloud.callFunction({ name: 'login' })
+        if (!result || !result.openid) {
+          console.error('登录失败，未获取到openid')
+          return
+        }
+        app.globalData.openid = result.openid
       }
-      
-      this._userId = result.openid
-      app.globalData.openid = result.openid
+
+      this._userId = app.globalData.openid
 
       const { data } = await db.collection('Users').doc(this._userId).get()
 
@@ -225,14 +230,30 @@ Page({
     const firstDay = new Date(currentYear, currentMonth - 1, 1)
     const lastDay = new Date(currentYear, currentMonth, 0)
     
-    // 查询当月所有打卡记录
+    // 查询当月所有打卡记录（处理超过20条的情况）
     try {
-      const { data } = await db.collection('CheckIns')
+      const countRes = await db.collection('CheckIns')
         .where({
           userId: this._userId,
           createdAt: db.command.gte(firstDay).and(db.command.lte(lastDay))
         })
-        .get()
+        .count()
+      const total = countRes.total
+      const batchSize = 20
+      const batchCount = Math.ceil(total / batchSize)
+      const batchPromises = []
+      for (let i = 0; i < batchCount; i++) {
+        batchPromises.push(
+          db.collection('CheckIns')
+            .where({
+              userId: this._userId,
+              createdAt: db.command.gte(firstDay).and(db.command.lte(lastDay))
+            })
+            .skip(i * batchSize).limit(batchSize).get()
+        )
+      }
+      const batchResults = await Promise.all(batchPromises)
+      const data = batchResults.reduce((acc, cur) => acc.concat(cur.data), [])
 
       // 构建日期->打卡记录映射
       const calendarCheckins = {}
@@ -303,7 +324,9 @@ Page({
     } else {
       currentMonth--
     }
-    this.setData({ currentYear, currentMonth })
+    const today = new Date()
+    const isCurrentMonth = currentYear === today.getFullYear() && currentMonth === today.getMonth() + 1
+    this.setData({ currentYear, currentMonth, isCurrentMonth })
     this.loadCalendarData()
   },
 
@@ -320,7 +343,8 @@ Page({
     } else {
       currentMonth++
     }
-    this.setData({ currentYear, currentMonth })
+    const isCurrentMonth = currentYear === today.getFullYear() && currentMonth === today.getMonth() + 1
+    this.setData({ currentYear, currentMonth, isCurrentMonth })
     this.loadCalendarData()
   },
 
@@ -329,33 +353,9 @@ Page({
     if (!this._userId) return
 
     try {
-      // 获取本周开始时间
-      const now = new Date()
-      const day = now.getDay() || 7
-      const monday = new Date(now)
-      monday.setDate(now.getDate() - day + 1)
-      monday.setHours(0, 0, 0, 0)
-
-      // 获取当前用户本周打卡数
-      const myCheckinsRes = await db.collection('CheckIns')
-        .where({
-          userId: this._userId,
-          createdAt: db.command.gte(monday)
-        })
-        .count()
-      const myCount = myCheckinsRes.total
-
-      // 获取当前用户信息（包括城市）
-      const userRes = await db.collection('Users').doc(this._userId).get()
-      const userCity = userRes.data?.city || ''
-
-      // 调用云函数获取排名统计
+      // 云函数已改为服务端计算 myCount，无需客户端传递
       const { result } = await wx.cloud.callFunction({
-        name: 'getBeatPercentage',
-        data: {
-          myCount,
-          userCity
-        }
+        name: 'getBeatPercentage'
       })
 
       if (result && result.code === 0) {
